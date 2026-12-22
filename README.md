@@ -1,5 +1,9 @@
 # jsMind
 
+> 我们正在开发下一代 jsMind。[欢迎试用。](https://github.com/hizzgdev/jsmind-v2)
+
+> We are building the next generation of jsMind. [Welcome to try it out.](https://github.com/hizzgdev/jsmind-v2)
+
 [![npm version](https://badge.fury.io/js/jsmind.svg)](https://www.npmjs.com/package/jsmind)
 ![build-test](https://github.com/hizzgdev/jsmind/actions/workflows/node.js.yml/badge.svg)
 
