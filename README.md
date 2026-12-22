@@ -1,12 +1,8 @@
-> **jsMind 2 已发布。** 详情见 [jsMind 2](https://developers.jsmind.online)。
-> 安装 2.x 请使用 `npm i jsmind@2`。`npm i jsmind` 仍然安装 v1。
-> jsMind 2 有不兼容的变更，升级前请先阅读说明。
-
-> **jsMind 2 is out.** See [jsMind 2](https://developers.jsmind.online).
-> Install the 2.x line with `npm i jsmind@2`. `npm i jsmind` still installs v1.
-> jsMind 2 has breaking changes, so read the notes before upgrading.
-
 # jsMind
+
+> 我们正在开发下一代 jsMind。[欢迎试用。](https://github.com/hizzgdev/jsmind-v2)
+
+> We are building the next generation of jsMind. [Welcome to try it out.](https://github.com/hizzgdev/jsmind-v2)
 
 [![npm version](https://badge.fury.io/js/jsmind.svg)](https://www.npmjs.com/package/jsmind)
 ![build-test](https://github.com/hizzgdev/jsmind/actions/workflows/node.js.yml/badge.svg)
