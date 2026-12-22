@@ -544,11 +544,177 @@ test('event listener', () => {
     expect(callback3).toBeCalledWith('a', 'b');
 });
 
-function create_fake_mind() {
-    const jsmind = new jm({ container: 'container' });
+describe('add_nodes', () => {
+    // Basic error handling tests
+    test('should return empty array when not editable', () => {
+        const jsmind = new jm({ container: 'container', editable: false });
+        const result = jsmind.add_nodes('root', []);
+        expect(result).toEqual([]);
+    });
+
+    test('should return empty array when parent node not found', () => {
+        const jsmind = create_fake_mind({ editable: true });
+        const result = jsmind.add_nodes('nonexistent', []);
+        expect(result).toEqual([]);
+    });
+
+    test('should return empty array for invalid input', () => {
+        const jsmind = create_fake_mind({ editable: true });
+        expect(jsmind.add_nodes('root', null)).toEqual([]);
+        expect(jsmind.add_nodes('root', [])).toEqual([]);
+    });
+
+    // Core functionality tests
+    test('should successfully add multiple nodes', () => {
+        const jsmind = create_fake_mind({ editable: true });
+        jsmind._add_node_data = jest.fn().mockReturnValue(create_mock_node('test', 'test'));
+        jsmind._refresh_node_ui = jest.fn();
+        jsmind.invoke_event_handle = jest.fn();
+
+        const nodes_data = [
+            { id: 'test1', topic: 'Test Node 1' },
+            { id: 'test2', topic: 'Test Node 2' },
+        ];
+
+        const result = jsmind.add_nodes('root', nodes_data);
+
+        expect(jsmind._add_node_data).toHaveBeenCalledTimes(2);
+        expect(result).toHaveLength(2);
+        expect(jsmind._refresh_node_ui).toHaveBeenCalledTimes(1);
+    });
+
+    test('should pass correct parameters to _add_node_data', () => {
+        const jsmind = create_fake_mind({ editable: true });
+        jsmind._add_node_data = jest.fn().mockReturnValue(create_mock_node('test', 'test'));
+        jsmind._refresh_node_ui = jest.fn();
+        jsmind.invoke_event_handle = jest.fn();
+
+        const nodes_data = [
+            {
+                id: 'test1',
+                topic: 'Test Node 1',
+                data: { color: 'red' },
+                direction: 'right',
+            },
+        ];
+
+        jsmind.add_nodes('root', nodes_data);
+
+        expect(jsmind._add_node_data).toHaveBeenCalledWith(
+            jsmind.mind.root,
+            'test1',
+            'Test Node 1',
+            { color: 'red' },
+            'right'
+        );
+    });
+
+    test('should trigger add_nodes event', () => {
+        const jsmind = create_fake_mind({ editable: true });
+        jsmind._add_node_data = jest.fn().mockReturnValue(create_mock_node('test', 'test'));
+        jsmind._refresh_node_ui = jest.fn();
+        const eventHandler = jest.fn();
+        jsmind.invoke_event_handle = eventHandler;
+
+        const nodes_data = [{ id: 'test1', topic: 'Test Node 1' }];
+        jsmind.add_nodes('root', nodes_data);
+
+        expect(eventHandler).toHaveBeenCalledWith(EventType.edit, {
+            evt: 'add_nodes',
+            data: ['root', nodes_data],
+            nodes: ['test'],
+        });
+    });
+
+    // Atomicity and rollback tests
+    test('should rollback when node creation fails (atomicity)', () => {
+        const jsmind = create_fake_mind({ editable: true });
+        jsmind._add_node_data = jest
+            .fn()
+            .mockReturnValueOnce(create_mock_node('test1', 'Test Node 1'))
+            .mockReturnValueOnce(null); // Second node fails
+        jsmind._refresh_node_ui = jest.fn();
+        jsmind.invoke_event_handle = jest.fn();
+        jsmind._cleanup_partial_nodes = jest.fn();
+
+        const nodes_data = [
+            { id: 'test1', topic: 'Test Node 1' },
+            { id: 'test2', topic: 'Test Node 2' },
+        ];
+
+        const result = jsmind.add_nodes('root', nodes_data);
+
+        expect(result).toEqual([]);
+        expect(jsmind._cleanup_partial_nodes).toHaveBeenCalled();
+        expect(jsmind._refresh_node_ui).not.toHaveBeenCalled();
+        expect(jsmind.invoke_event_handle).not.toHaveBeenCalled();
+    });
+
+    // Nested structure support
+    test('should support nested children structure', () => {
+        const jsmind = create_fake_mind({ editable: true });
+        jsmind._add_node_data = jest.fn().mockImplementation((parent, id, topic) => {
+            return { id, topic, parent, children: [] };
+        });
+        jsmind._refresh_node_ui = jest.fn();
+        jsmind.invoke_event_handle = jest.fn();
+
+        const nodes_data = [
+            {
+                id: 'parent1',
+                topic: 'Parent Node',
+                children: [
+                    { id: 'child1', topic: 'Child Node 1' },
+                    { id: 'child2', topic: 'Child Node 2' },
+                ],
+            },
+        ];
+
+        const result = jsmind.add_nodes('root', nodes_data);
+
+        expect(result).toHaveLength(3); // 1 parent + 2 children
+        expect(jsmind._add_node_data).toHaveBeenCalledTimes(3);
+    });
+
+    // Helper methods tests
+    test('_cleanup_partial_nodes should remove provided nodes', () => {
+        const jsmind = create_fake_mind({ editable: true });
+        const mockNodes = [{ id: 'node1' }, { id: 'node2' }];
+
+        jsmind.view.remove_node = jest.fn();
+        jsmind.mind.remove_node = jest.fn();
+        jsmind.layout.layout = jest.fn();
+        jsmind.view.show = jest.fn();
+
+        jsmind._cleanup_partial_nodes(mockNodes);
+
+        expect(jsmind.view.remove_node).toHaveBeenCalledTimes(2);
+        expect(jsmind.mind.remove_node).toHaveBeenCalledTimes(2);
+    });
+});
+
+function create_mock_node(id, topic, additionalProps = {}) {
+    return {
+        id: id,
+        topic: topic,
+        children: [],
+        isroot: false,
+        parent: null,
+        direction: 1,
+        expanded: true,
+        data: {},
+        ...additionalProps,
+    };
+}
+
+function create_fake_mind(options = {}) {
+    const defaultOptions = { container: 'container' };
+    const mergedOptions = { ...defaultOptions, ...options };
+    const jsmind = new jm(mergedOptions);
     const mind = new jm.mind();
     const root_node = mind.set_root('root', 'root');
     mind.add_node(root_node, 'node1', 'node1');
     jsmind.mind = mind;
+
     return jsmind;
 }

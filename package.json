@@ -1,24 +1,47 @@
 {
     "name": "jsmind",
-    "version": "0.8.7",
+    "version": "0.9.1",
     "description": "jsMind is a pure javascript library for mindmap, it base on html5 canvas. jsMind was released under BSD license, you can embed it in any project, if only you observe the license.",
     "main": "es6/jsmind.js",
+    "types": "types/generated/index.d.ts",
     "exports": {
-        ".": "./es6/jsmind.js",
-        "./draggable-node": "./es6/jsmind.draggable-node.js",
-        "./screenshot": "./es6/jsmind.screenshot.js",
+        ".": {
+            "import": "./es6/jsmind.js",
+            "require": "./es6/jsmind.js",
+            "types": "./types/generated/index.d.ts"
+        },
+        "./draggable-node": {
+            "import": "./es6/jsmind.draggable-node.js",
+            "require": "./es6/jsmind.draggable-node.js",
+            "types": "./types/generated/plugins/jsmind.draggable-node.d.ts"
+        },
+        "./screenshot": {
+            "import": "./es6/jsmind.screenshot.js",
+            "require": "./es6/jsmind.screenshot.js",
+            "types": "./types/generated/plugins/jsmind.screenshot.d.ts"
+        },
         "./style/jsmind.css": "./style/jsmind.css"
     },
     "directories": {
         "doc": "docs",
         "example": "example"
     },
+    "files": [
+        "es6",
+        "style",
+        "types",
+        "LICENSE",
+        "README.md"
+    ],
     "scripts": {
         "server": "http-server",
         "build": "rollup -c .config/rollup.config.js",
-        "test": "NODE_OPTIONS=--experimental-vm-modules jest",
-        "test-legacy": "jest tests/legacy",
+        "build-types": "npx -p typescript tsc -p types/tsconfig.declaration.json",
+        "test": "NODE_OPTIONS=--experimental-vm-modules jest tests/unit",
         "test-es6": "NODE_OPTIONS=--experimental-vm-modules jest tests/unit",
+        "test-types": "NODE_OPTIONS=--experimental-vm-modules jest tests/types",
+        "build-test-types": "npm run build-types && npm run test-types",
+        "test-legacy": "jest tests/legacy",
         "format": "prettier --config .config/prettierrc.json --ignore-path .config/prettierignore --write .",
         "format-check": "prettier --config .config/prettierrc.json --ignore-path .config/prettierignore --check ."
     },
@@ -44,14 +67,29 @@
             "email": "hizzgdev@163.com"
         }
     ],
+    "overrides": {
+        "qs": ">=6.16.1",
+        "minimatch": ">=3.1.3 <4.0.0",
+        "picomatch": ">=2.3.2 <3.0.0",
+        "lodash": ">=4.18.0",
+        "follow-redirects": ">=1.16.0",
+        "serialize-javascript": ">=7.0.5",
+        "ws": ">=8.21.0",
+        "@babel/core": ">=7.29.6 <8.0.0",
+        "js-yaml": ">=3.15.0 <4.0.0",
+        "brace-expansion": ">=1.1.16 <2.0.0",
+        "browserslist": ">=4.28.7",
+        "deepmerge": ">=4.3.1"
+    },
     "devDependencies": {
+        "@rollup/plugin-terser": "^1.0.0",
         "http-server": "^14.1.1",
         "jest": "^28.1.0",
-        "jest-environment-jsdom": "^28.1.0",
+        "jest-environment-jsdom": "^30.2.0",
         "prettier": "2.6.2",
-        "rollup": "2.79.2",
+        "rollup": "2.80.0",
         "rollup-plugin-cleanup": "^3.2.1",
-        "@rollup/plugin-terser": "^0.4.4"
+        "typescript": "^5.9.2"
     },
     "jest": {
         "verbose": true,
