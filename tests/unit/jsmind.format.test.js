@@ -1,6 +1,6 @@
-import { expect, test } from '@jest/globals';
+import { expect, jest, test } from '@jest/globals';
 import { format } from '../../src/jsmind.format.js';
-import { Direction } from '../../src/jsmind.common.js';
+import { Direction, logger } from '../../src/jsmind.common.js';
 
 test('node tree', () => {
     const mind = format.node_tree.get_mind(fakeMindMaps.node_tree);
@@ -51,6 +51,27 @@ test('text', () => {
     checkTextMindData(mind);
     const data = format.text.get_data(mind);
     expect(data).toMatchObject(fakeMindMaps.text);
+});
+
+test('text with blank lines', () => {
+    const source = { ...fakeMindMaps.text, data: 'jsMind\n Easy\n\n  Easy to show\n' };
+    const mind = format.text.get_mind(source);
+    const data = format.text.get_data(mind);
+    expect(data).toMatchObject(fakeMindMaps.text);
+});
+
+test.each([
+    ['more than 1 root node', 'jsMind\n Easy\nanother root', 'more than 1 root node was found'],
+    ['suspended node', 'jsMind\n Easy\n    suspended', 'a suspended node was found'],
+])('text with %s', (_, text, message) => {
+    const error = jest.spyOn(logger, 'error').mockImplementation(() => {});
+    try {
+        const mind = format.text.get_mind({ ...fakeMindMaps.text, data: text });
+        expect(error).toHaveBeenCalledWith(expect.stringContaining(message));
+        expect(format.text.get_data(mind).data).toBe('jsMind\n Easy');
+    } finally {
+        error.mockRestore();
+    }
 });
 
 function checkMindData(mind) {
