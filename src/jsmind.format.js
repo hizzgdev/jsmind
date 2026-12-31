@@ -587,11 +587,16 @@ export const format = {
                 let topic = line.substr(level);
 
                 if (level == 0 && node_path.length > 0) {
-                    log.error('more than 1 root node was found: ' + topic);
+                    if (!topic) {
+                        // blank line, e.g. the trailing newline of a text file
+                        i++;
+                        continue;
+                    }
+                    logger.error('more than 1 root node was found: ' + topic);
                     return;
                 }
                 if (level > node_path.length) {
-                    log.error('a suspended node was found: ' + topic);
+                    logger.error('a suspended node was found: ' + topic);
                     return;
                 }
                 let diff = node_path.length - level;
